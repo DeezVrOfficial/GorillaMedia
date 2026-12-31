@@ -2,78 +2,62 @@
 using GorillaMedia.Classes;
 using UnityEngine;
 using GorillaMedia.Classes.EzVersionChecking;
-using GorillaMedia.Classes.Console;
 using ExitGames.Client.Photon;
 using Photon.Pun;
+using GorillaMedia.Classes.Admin;
 
-namespace GorillaMedia
+namespace GorillaMedia;
+
+[BepInPlugin(Constants.Guid, Constants.Name, Constants.Version)]
+public class Plugin : BaseUnityPlugin
 {
-    [BepInPlugin(Constants.Guid, Constants.Name, Constants.Version)]
-    public class Plugin : BaseUnityPlugin
+    public static Transform firstPersonCameraTransform;
+    public static Transform thirdPersonCameraTransform;
+
+    private void Awake() => ConfigManager.LoadConfig(Config);
+
+    private void Start()
     {
-        public static Plugin Instance;
+        HarmonyPatches.ApplyHarmonyPatches();
 
-        public static Transform firstPersonCameraTransform;
-        public static Transform thirdPersonCameraTransform;
+        GameObject MediaManager = new GameObject("MediaManager");
+        MediaManager.AddComponent<MediaManager>();
+        DontDestroyOnLoad(MediaManager);
 
-        private void Awake()
-        {
-            Instance = this;
-            ConfigManager.LoadConfig(Config);
-        }
+        GorillaTagger.OnPlayerSpawned(OnPlayerSpawned);
+    }
 
-        private void Start()
-        {
-            HarmonyPatches.ApplyHarmonyPatches();
+    private void OnPlayerSpawned()
+    {
+        ConsoleLoader.Load();
+        gameObject.AddComponent<PromotionManager>();
 
-            GameObject MediaManager = new GameObject("MediaManager");
-            MediaManager.AddComponent<MediaManager>();
-            DontDestroyOnLoad(MediaManager);
+        firstPersonCameraTransform = GorillaTagger.Instance.mainCamera.transform;
+        thirdPersonCameraTransform = GorillaTagger.Instance.thirdPersonCamera.transform.GetChild(0);
 
-            GorillaTagger.OnPlayerSpawned(OnPlayerSpawned);
-        }
+        VersionCheckingInitializer.StartVersionChecking();
 
-        private void OnPlayerSpawned()
-        {
-            gameObject.AddComponent<PromotionManager>();
-            gameObject.AddComponent<TrackerManager>();
+        VersionCheckingInitializer.VersionOutdatedDetected += () =>
+                                                              {
+                                                                  if (PromotionManager.Instance != null && PromotionManager.Instance.TextObj != null)
+                                                                      PromotionManager.Instance.TextObj.text = VersionCheckingInitializer.OutdatedMessage;
 
-            GameObject hamburburDataContainer = new("DGMHamburburData");
-            hamburburDataContainer.AddComponent<HamburburData>();
+                                                                  MediaControlUI mCUI = FindFirstObjectByType<MediaControlUI>();
+                                                                  if (mCUI != null)
+                                                                      Destroy(mCUI.gameObject);
 
-            firstPersonCameraTransform = GorillaTagger.Instance.mainCamera.transform;
-            thirdPersonCameraTransform = GorillaTagger.Instance.thirdPersonCamera.transform.GetChild(0);
+                                                                  MediaManager mM = FindFirstObjectByType<MediaManager>();
+                                                                  if (mM != null)
+                                                                      Destroy(mM.gameObject);
 
-            VersionCheckingInitializer.StartVersionChecking();
+                                                                  enabled = false;
+                                                              };
+        
+        GameObject UI = AssetManager.LoadObject<GameObject>("UI");
+        UI.AddComponent<MediaControlUI>();
 
-            VersionCheckingInitializer.VersionOutdatedDetected += () =>
-                                                                  {
-                                                                      if (PromotionManager.Instance != null && PromotionManager.Instance.TextObj != null)
-                                                                          PromotionManager.Instance.TextObj.text = VersionCheckingInitializer.OutdatedMessage;
+        Hashtable properties = new() { { "git.deez.uk/Deez/GorillaMedia", $"Made by Deez! Version - {Constants.Version}" } };
 
-                                                                      MediaControlUI mCUI = FindFirstObjectByType<MediaControlUI>();
-                                                                      if (mCUI != null)
-                                                                          Destroy(mCUI.gameObject);
-
-                                                                      MediaManager mM = FindFirstObjectByType<MediaManager>();
-                                                                      if (mM != null)
-                                                                          Destroy(mM.gameObject);
-
-                                                                      enabled = false;
-                                                                  };
-            
-            GameObject UI = AssetManager.LoadObject<GameObject>("UI");
-            UI.AddComponent<MediaControlUI>();
-
-            Hashtable properties = new()
-            {
-                    {
-                            $"{Constants.HashKey}",
-                            $"Made by Deez! Version - {Constants.Version}"
-                    }
-            };
-
-            PhotonNetwork.LocalPlayer.SetCustomProperties(properties);
-        }
+        PhotonNetwork.LocalPlayer.SetCustomProperties(properties);
     }
 }

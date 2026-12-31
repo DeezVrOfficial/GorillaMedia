@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -58,7 +58,7 @@ public class ContinousVersionChecking : MonoBehaviour
             }
             catch
             {
-                // ignored
+                // ignore
             }
         }
     }

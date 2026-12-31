@@ -1,8 +1,8 @@
-using System;
+﻿using System;
 using System.Linq;
+using System.Net.Http;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
-using GorillaMedia.Classes.Console;
 
 namespace GorillaMedia.Classes.EzVersionChecking;
 
@@ -18,22 +18,31 @@ public static class VersionCheckingInitializer
 
     public static void StartVersionChecking()
     {
-        JObject data = HamburburData.Data;
-
-        JToken modVersionInfo =
-                ((JArray)data["modVersionInfo"])!.FirstOrDefault(token => (string)token["modName"] ==
-                                                                            Constants.Name);
-
-        if (modVersionInfo != null)
+        try
         {
-            LatestVersion = new Version(((string)modVersionInfo["latestVersion"])!);
+            using HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(5) };
+            JObject data = JObject.Parse(httpClient.GetStringAsync("https://deez.uk/data").GetAwaiter().GetResult());
 
-            OutdatedMessage = (string)modVersionInfo["outdatedMessage"];
+            JToken modVersionInfo =
+                    ((JArray)data["modVersionInfo"])!.FirstOrDefault(token => (string)token["modName"] ==
+                                                                                Constants.Name);
 
-            Version localVersion = new(Constants.Version);
+            if (modVersionInfo != null)
+            {
+                LatestVersion = new Version(((string)modVersionInfo["latestVersion"])!);
 
-            if (localVersion < LatestVersion)
-                VersionOutdated = true;
+                OutdatedMessage = (string)modVersionInfo["outdatedMessage"];
+
+                Version localVersion = new(Constants.Version);
+
+                if (localVersion < LatestVersion)
+                    VersionOutdated = true;
+            }
+        }
+        catch (Exception e)
+        {
+            // The continuous checker below will retry
+            Debug.LogWarning($"[{Constants.Name}] Version check failed: {e.Message}");
         }
 
         if (VersionOutdated)
