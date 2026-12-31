@@ -13,7 +13,7 @@ To pause music or skip tracks, you can simply click the buttons with your finger
 
 # 💾 Installation
 
-- Download the release from [here](https://git.deez.uk/Deez/GorillaMedia/releases/latest/download/GorillaMedia.dll)
+- Download the release from [here](https://git.deez.uk/Deez/GorillaMedia/releases/download/latest/GorillaMedia.dll)
 - Drag the file `GorillaMedia.dll` to your plugins folder
 - Start Gorilla Tag if needed
 
